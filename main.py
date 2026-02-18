@@ -1,50 +1,23 @@
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
-from typing import List
-from uuid import uuid4
+from fastapi import FastAPI
+from db import engine, DATABASE_URL
+from models import Base
+from routes.user_route import router as user_router
+from sqlalchemy import create_engine
+from dotenv import load_dotenv
+load_dotenv()
+import os 
 
 app = FastAPI()
 
-# Hello World route
+app.include_router(user_router, prefix="/users")
+
+engine=create_engine(DATABASE_URL)
+Base.metadata.create_all(engine)
+
 @app.get("/")
 def read_root():
-    return {"message": "Hello World"}
+    return {"Hello": "World"}
 
-
-# Fake database
-users_db = []
-
-# Models
-class User(BaseModel):
-    name: str
-    email: str
-
-class UserResponse(User):
-    user_id: str
-
-
-# Create user
-@app.post("/users", response_model=UserResponse)
-def create_user(user: User):
-    new_user = {
-        "user_id": str(uuid4()),
-        "name": user.name,
-        "email": user.email
-    }
-    users_db.append(new_user)
-    return new_user
-
-
-# Get all users
-@app.get("/users", response_model=List[UserResponse])
-def get_all_users():
-    return users_db
-
-
-# Get user by ID
-@app.get("/users/{user_id}", response_model=UserResponse)
-def get_user_by_id(user_id: str):
-    for user in users_db:
-        if user["user_id"] == user_id:
-            return user
-    raise HTTPException(status_code=404, detail="User not found")
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8000)
